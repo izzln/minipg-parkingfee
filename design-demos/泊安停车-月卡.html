@@ -668,7 +668,7 @@ function S5() {
         { plate: PARK.plate, site: PARK.site, tag: '主车', on: true },
         { plate: '沪B·22F19', site: '张江科学城 · 2号地库 B1', tag: '未开通', on: false },
       ].map((c, i) => (
-        <div key={c.plate} style={{ background: B.panel, border: '1px solid ' + (c.on ? B.line : B.line), borderRadius: 6, padding: 16, marginBottom: 10, opacity: c.on ? 1 : 0.72 }}>
+        <div key={c.plate} style={{ background: B.panel, border: '1px solid ' + B.line, borderRadius: 6, padding: 16, marginBottom: 10, opacity: c.on ? 1 : 0.72 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div style={{ ...B.tab, fontFamily: B.mono, fontSize: 20, fontWeight: 700, letterSpacing: 1 }}>{c.plate}</div>
             <div style={{ fontSize: 10, color: c.on ? B.accent : B.dim, border: '1px solid ' + (c.on ? 'rgba(61,242,176,0.35)' : B.line), borderRadius: 10, padding: '2px 7px', letterSpacing: 1 }}>{c.tag}</div>
@@ -712,10 +712,12 @@ function S6() {
 
       <div style={{ marginTop: 12, background: B.panel, border: '1px solid ' + B.line, borderRadius: 6, padding: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ fontSize: 13 }}>上海岸线科技有限公司</div>
+          <div style={{ fontSize: 13 }}>{type === 0 ? '张明' : '上海岸线科技有限公司'}</div>
           <div style={{ fontSize: 10, color: B.accent }}>默认</div>
         </div>
-        <div style={{ fontFamily: B.mono, fontSize: 11, color: B.muted, marginTop: 4 }}>91310115MA1K2X7D9Q</div>
+        <div style={{ fontFamily: B.mono, fontSize: 11, color: B.muted, marginTop: 4 }}>
+          {type === 0 ? '个人抬头 · 无需税号' : '91310115MA1K2X7D9Q'}
+        </div>
         <div style={{ height: 1, background: B.line, margin: '12px 0' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 11, color: B.muted }}>接收方式</span>
@@ -723,7 +725,7 @@ function S6() {
         </div>
       </div>
 
-      <Ghost>换抬头 / 改税号</Ghost>
+      <Ghost>{type === 0 ? '改抬头' : '换抬头 / 改税号'}</Ghost>
 
       <div style={{ marginTop: 22, fontSize: 11, color: B.muted, letterSpacing: 2 }}>开票记录</div>
       <div style={{ marginTop: 4 }}>
