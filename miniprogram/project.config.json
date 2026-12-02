@@ -1,5 +1,5 @@
 {
-  "description": "泊安停车 · 车位月卡",
+  "description": "车位月卡",
   "packOptions": { "ignore": [], "include": [] },
   "setting": {
     "urlCheck": true,
@@ -25,7 +25,7 @@
   "compileType": "miniprogram",
   "libVersion": "3.5.5",
   "appid": "touristappid",
-  "projectname": "boan-parking-fee",
+  "projectname": "minipg-parkingfee",
   "miniprogramRoot": "./",
   "condition": {}
 }

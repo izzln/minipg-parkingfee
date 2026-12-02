@@ -43,4 +43,4 @@ if __name__ == "__main__":
     build("Direction A - 月票.html", "dir-a.jsx", "方向一 · 月票")
     build("Direction B - 时间刻度.html", "dir-b.jsx", "方向二 · 时间刻度")
     build("Direction C - 收据.html", "dir-c.jsx", "方向三 · 收据")
-    build("泊安停车-月卡.html", "dir-b2.jsx", "泊安停车 · 月卡")
+    build("车位月卡.html", "dir-b2.jsx", "车位月卡")

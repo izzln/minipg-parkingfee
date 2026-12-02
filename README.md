@@ -1,4 +1,4 @@
-# 泊安停车 · 车位月卡
+# 车位月卡
 
 多场地园区车位包月费的小程序。客户在微信公众号收到到期提醒 → 点进微信小程序续费；
 习惯用支付宝的客户走「保存小程序码 → 支付宝扫相册」这条通道，不用装任何 App。
@@ -10,7 +10,7 @@
 ```
 miniprogram/           微信小程序工程（原生 WXML/WXSS，可直接导入开发者工具）
 design-demos/          三个设计方向的 HTML 原型 + 定稿版
-  ├── 泊安停车-月卡.html        ← 定稿版（方向二 · 时间刻度），6 屏可点
+  ├── 车位月卡.html        ← 定稿版（方向二 · 时间刻度），6 屏可点
   ├── Direction A - 月票.html
   ├── Direction B - 时间刻度.html
   ├── Direction C - 收据.html
@@ -25,13 +25,26 @@ docs/
 
 ### 打开原型
 
-直接双击 `design-demos/泊安停车-月卡.html`。文件是自包含的（React/Babel 走同目录 `vendor/`），不需要起服务器。
+直接双击 `design-demos/车位月卡.html`。文件是自包含的（React/Babel 走同目录 `vendor/`），不需要起服务器。
 
 改完代码后重新生成：
 
 ```bash
 cd design-demos && python3 build.py
 ```
+
+## 关于名字
+
+**品牌名还没定。** 仓库里现在用的「车位月卡」是功能名，不是品牌——
+早期草稿里曾经有过一个我自己编的名字（泊安停车），已经全部撤掉了，不要把它当成已定结论。
+
+定下名字之后一条命令换掉全仓库：
+
+```bash
+./scripts/rename-app.sh "<新名字>"
+```
+
+小程序的界面文案走 `miniprogram/utils/config.js` 的 `APP_NAME`，改一处即可。
 
 ## 关键决策（详见 docs/方案.md）
 

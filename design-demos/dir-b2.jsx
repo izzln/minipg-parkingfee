@@ -391,7 +391,7 @@ function Notice() {
           <span style={{ width: 14, height: 14, borderRadius: 3, background: '#0B0F12', display: 'inline-block' }} />
           <span>服务通知</span><span>·</span><span>刚刚</span>
         </div>
-        <div style={{ fontSize: 14, fontWeight: 600, color: '#111', marginTop: 7 }}>泊安停车</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: '#111', marginTop: 7 }}>车位月卡</div>
         <div style={{ fontSize: 13, color: '#4A4A4A', lineHeight: 1.55, marginTop: 4 }}>
           沪A·7K2D9 的车位 <span style={{ fontFamily: B.mono, color: '#B33A2B' }}>12 月 31 日</span> 到期，续费后继续保留。
         </div>
@@ -453,7 +453,7 @@ function App() {
           ) },
       ]}
       aside={<Notice />}
-      footnote="示例数据：泊安停车 / 沪A·7K2D9 / 张江科学城 · 3号地库 B2"
+      footnote="示例数据：车位月卡 / 沪A·7K2D9 / 张江科学城 · 3号地库 B2"
     />
   );
 }

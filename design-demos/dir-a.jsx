@@ -76,12 +76,12 @@ function AFoot({ label, price, cta }) {
 function A1Status() {
   return (
     <div style={{ minHeight: '100%', background: A.paper, padding: '24px 20px 20px', boxSizing: 'border-box', fontFamily: A.sans }}>
-      <div style={{ fontSize: 12, letterSpacing: 2, color: A.muted }}>泊安停车 · 张江科学城</div>
+      <div style={{ fontSize: 12, letterSpacing: 2, color: A.muted }}>车位月卡 · 张江科学城</div>
       <div style={{ fontFamily: A.serif, fontSize: 29, fontWeight: 700, color: A.ink, marginTop: 8, letterSpacing: 1 }}>你的月卡</div>
 
       <div style={{ marginTop: 16, display: 'flex', background: A.card, boxShadow: '0 1px 0 rgba(22,33,29,0.14), 0 12px 26px rgba(22,33,29,0.07)' }}>
         <div style={{ width: 72, background: A.stub, borderRight: '1px dashed ' + A.line, padding: '14px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ writingMode: 'vertical-rl', fontFamily: A.serif, fontSize: 14, letterSpacing: 5, color: A.green }}>泊安月票</div>
+          <div style={{ writingMode: 'vertical-rl', fontFamily: A.serif, fontSize: 14, letterSpacing: 5, color: A.green }}>车位月卡月票</div>
           <div style={{ fontFamily: A.mono, fontSize: 9, color: A.muted, letterSpacing: 0.5 }}>NO.0612</div>
         </div>
         <div style={{ flex: 1, padding: '14px 16px 16px' }}>
@@ -253,7 +253,7 @@ function ANotice() {
           <span style={{ width: 14, height: 14, borderRadius: 3, background: A.green, display: 'inline-block' }} />
           <span>服务通知</span><span>·</span><span>刚刚</span>
         </div>
-        <div style={{ fontSize: 14, fontWeight: 600, color: '#111', marginTop: 7 }}>泊安停车</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: '#111', marginTop: 7 }}>车位月卡</div>
         <div style={{ fontSize: 13, color: '#4A4A4A', lineHeight: 1.55, marginTop: 4 }}>
           你的月卡将于 <span style={{ fontFamily: A.mono }}>12 月 31 日</span> 到期，续费后道闸不受影响。
         </div>
@@ -299,7 +299,7 @@ function AppA() {
           ) },
       ]}
       aside={<ANotice />}
-      footnote="示例数据：泊安停车 / 沪A·7K2D9 / 张江科学城 · 3号地库 B2"
+      footnote="示例数据：车位月卡 / 沪A·7K2D9 / 张江科学城 · 3号地库 B2"
     />
   );
 }

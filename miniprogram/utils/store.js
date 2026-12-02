@@ -9,7 +9,7 @@
  * 同一个租户要靠「车牌 + 手机号」归到同一个 tenant_id。这里先用本地数据顶着。
  */
 
-const KEY = 'boan_parking_v1'
+const KEY = 'parking_monthcard_v1'
 
 function seed() {
   return {

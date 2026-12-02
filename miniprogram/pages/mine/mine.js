@@ -1,7 +1,8 @@
 const store = require('../../utils/store.js')
+const config = require('../../utils/config.js')
 
 Page({
-  data: { plate: '', cars: 0, invoiced: 0 },
+  data: { plate: '', cars: 0, invoiced: 0, appName: config.APP_NAME },
 
   onShow() {
     const data = store.getAll()

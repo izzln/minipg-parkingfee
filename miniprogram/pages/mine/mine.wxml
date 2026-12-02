@@ -23,5 +23,5 @@
     </view>
   </view>
 
-  <view class="note">泊安停车 · 示例环境</view>
+  <view class="note">{{appName}} · 示例环境</view>
 </view>

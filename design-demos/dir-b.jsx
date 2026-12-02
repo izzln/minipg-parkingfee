@@ -265,7 +265,7 @@ function BNotice() {
           <span style={{ width: 14, height: 14, borderRadius: 3, background: '#0B0F12', display: 'inline-block' }} />
           <span>服务通知</span><span>·</span><span>刚刚</span>
         </div>
-        <div style={{ fontSize: 14, fontWeight: 600, color: '#111', marginTop: 7 }}>泊安停车</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: '#111', marginTop: 7 }}>车位月卡</div>
         <div style={{ fontSize: 13, color: '#4A4A4A', lineHeight: 1.55, marginTop: 4 }}>
           还剩 <span style={{ fontFamily: B.mono, color: '#B33A2B' }}>28 天</span>，续费后 10 秒内恢复抬杆。
         </div>
@@ -318,7 +318,7 @@ function AppB() {
           ), via: '付款完成' },
       ]}
       aside={<BNotice />}
-      footnote="示例数据：泊安停车 / 沪A·7K2D9 / 张江科学城 · 3号地库 B2"
+      footnote="示例数据：车位月卡 / 沪A·7K2D9 / 张江科学城 · 3号地库 B2"
     />
   );
 }
