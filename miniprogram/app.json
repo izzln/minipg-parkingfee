@@ -1,0 +1,30 @@
+{
+  "pages": [
+    "pages/card/card",
+    "pages/renew/renew",
+    "pages/alipay/alipay",
+    "pages/done/done",
+    "pages/mine/mine",
+    "pages/cars/cars",
+    "pages/invoice/invoice"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#0B0F12",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "月卡",
+    "backgroundColor": "#0B0F12",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#7C8F88",
+    "selectedColor": "#3DF2B0",
+    "backgroundColor": "#141A1F",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/card/card", "text": "月卡" },
+      { "pagePath": "pages/mine/mine", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

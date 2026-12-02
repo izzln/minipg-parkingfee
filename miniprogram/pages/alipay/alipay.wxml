@@ -1,0 +1,27 @@
+<view class="page">
+  <view class="lead">
+    微信里唤不起支付宝。<text class="lead__d">把这个码存下来，用支付宝扫相册。</text>
+  </view>
+
+  <view class="qr-card">
+    <canvas type="2d" id="qr" class="qr"></canvas>
+    <text class="qr-meta">{{site}} · {{months}} 个月</text>
+    <text class="qr-amount mono">{{amountText}}</text>
+  </view>
+
+  <button class="btn btn--ghost" bindtap="saveQR" loading="{{saving}}">保存二维码到相册</button>
+
+  <view class="steps">
+    <view class="step" wx:for="{{steps}}" wx:key="n">
+      <text class="step__n mono">{{item.n}}</text>
+      <text class="step__t">{{item.t}}</text>
+      <text class="step__s">{{item.s}}</text>
+    </view>
+  </view>
+
+  <view class="note">
+    这张码 30 分钟内有效，过期回来点一下就能换新码。{{'\n'}}付完切回微信，这一页会自己变成新的日期。
+  </view>
+
+  <view class="demo" bindtap="markPaid">演示：我已经付好了 →</view>
+</view>

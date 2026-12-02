@@ -1,0 +1,88 @@
+/* 设计令牌：与 design-demos 里的方向二一致 */
+page {
+  --bg: #0B0F12;
+  --panel: #141A1F;
+  --panel-hi: #19222A;
+  --fg: #E9EFEC;
+  --muted: #7C8F88;
+  --dim: #46564F;
+  --accent: #3DF2B0;
+  --amber: #FFB454;
+  --line: rgba(233, 239, 236, 0.10);
+
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+
+view, text, button, input { box-sizing: border-box; }
+
+/* 数字统一等宽，避免大字号跳动 */
+.mono {
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 2rpx;
+}
+
+.page { min-height: 100vh; padding: 36rpx 40rpx calc(200rpx + env(safe-area-inset-bottom)); }
+.page--nofoot { padding-bottom: 48rpx; }
+
+.card {
+  background: var(--panel);
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  padding: 32rpx;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.k { color: var(--muted); font-size: 22rpx; letter-spacing: 2rpx; }
+.s { color: var(--dim); font-size: 20rpx; }
+.dim { color: var(--dim); }
+.muted { color: var(--muted); }
+
+.dot {
+  width: 12rpx; height: 12rpx; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 16rpx var(--accent);
+  display: inline-block;
+}
+.dot--off { background: var(--dim); box-shadow: none; }
+
+.divider { height: 1rpx; background: var(--line); margin: 24rpx 0; }
+
+/* 底部固定操作条 */
+.foot {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; gap: 24rpx;
+  padding: 24rpx 40rpx calc(20rpx + env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-top: 1rpx solid var(--line);
+  z-index: 10;
+}
+/* tab 页的页面视口已经让出了 tabBar，不需要再让安全区 */
+.foot--tab { padding-bottom: 20rpx; }
+.foot__label { font-size: 18rpx; color: var(--muted); letter-spacing: 4rpx; }
+.foot__price { font-size: 40rpx; font-weight: 700; margin-top: 4rpx; }
+
+.btn {
+  height: 100rpx; border-radius: 50rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32rpx; font-weight: 700; letter-spacing: 3rpx;
+  border: none; padding: 0 60rpx;
+}
+.btn::after { border: none; }
+.btn--primary { background: var(--accent); color: #062018; }
+.btn--primary:active { opacity: 0.85; }
+.btn--ghost {
+  background: transparent; color: var(--accent);
+  border: 1rpx solid var(--accent);
+  height: 92rpx; border-radius: 46rpx; font-size: 28rpx; width: 100%;
+}
+.btn--block { width: 100%; }

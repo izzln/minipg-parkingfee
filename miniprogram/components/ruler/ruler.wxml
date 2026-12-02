@@ -1,0 +1,23 @@
+<view class="ruler">
+  <view class="ruler__head">
+    <text class="ruler__k">有效期</text>
+    <text class="ruler__v mono {{endLabel ? 'is-on' : ''}}">{{endLabel || '—'}}</text>
+  </view>
+
+  <view class="ruler__bars">
+    <view class="col" wx:for="{{cols}}" wx:key="label">
+      <view class="bar {{item.on ? 'is-on' : ''}}"></view>
+      <view class="col__cap">
+        <text class="col__m mono {{item.on ? 'is-on' : ''}}">{{item.label}}</text>
+        <text class="col__s">{{item.sub}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="ruler__base">
+    <view class="today" wx:if="{{today}}">
+      <view class="today__tick"></view>
+      <text class="today__t">今天</text>
+    </view>
+  </view>
+</view>

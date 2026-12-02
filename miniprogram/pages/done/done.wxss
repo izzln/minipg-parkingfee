@@ -1,0 +1,17 @@
+.status { display: flex; align-items: center; gap: 14rpx; }
+.status__t { font-size: 26rpx; color: var(--accent); letter-spacing: 2rpx; }
+
+.ruler-card { margin-top: 32rpx; }
+
+.plate { display: block; margin-top: 40rpx; font-size: 44rpx; font-weight: 700; }
+.site { display: block; font-size: 22rpx; color: var(--muted); margin-top: 8rpx; }
+
+.rows { margin-top: 36rpx; }
+.row-item {
+  display: flex; justify-content: space-between;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid var(--line);
+}
+.row-item .k { font-size: 24rpx; color: var(--muted); letter-spacing: 2rpx; }
+.row-item .v { font-size: 24rpx; }
+.v--link { color: var(--accent); }

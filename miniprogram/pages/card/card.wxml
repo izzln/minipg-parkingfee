@@ -1,0 +1,48 @@
+<view class="page">
+  <block wx:if="{{ready && car}}">
+    <view class="row">
+      <text class="site">{{car.site}}</text>
+      <view class="status">
+        <view class="dot"></view>
+        <text class="status__t">有效</text>
+      </view>
+    </view>
+
+    <view class="plate mono" bindtap="goCars">{{car.plate}}</view>
+
+    <view class="hero">
+      <text class="hero__num mono">{{days}}</text>
+      <view class="hero__side">
+        <text class="hero__t">天后到期</text>
+        <text class="hero__d">车位保留到 {{paidToDot}}</text>
+      </view>
+    </view>
+
+    <view class="card ruler-card">
+      <ruler end-label="{{paidToDot}}" extra="0" today="{{true}}" />
+    </view>
+
+    <view class="meta">
+      <text class="meta__l">月租 <text class="mono meta__p">{{priceText}}</text></text>
+      <text class="meta__r">按月顺延 · 含税</text>
+    </view>
+
+    <view class="note">
+      到期后这个车位不再为你保留，会被放回车位池。{{'\n'}}续费即时生效，不用去物业登记。
+    </view>
+  </block>
+
+  <view class="empty" wx:elif="{{ready}}">
+    <text class="empty__t">还没有绑定车牌</text>
+    <text class="empty__d">绑好车牌才能开月卡</text>
+    <button class="btn btn--primary" bindtap="goCars">去绑定</button>
+  </view>
+</view>
+
+<view class="foot foot--tab" wx:if="{{ready && car}}">
+  <view class="foot__main">
+    <text class="foot__label">续费 1 个月起</text>
+    <text class="foot__price mono">{{priceText}}</text>
+  </view>
+  <button class="btn btn--primary" bindtap="goRenew">续 费</button>
+</view>

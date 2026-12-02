@@ -1,0 +1,27 @@
+<view class="page page--nofoot">
+  <view class="head">
+    <text class="head__name">{{plate}}</text>
+    <text class="head__sub">{{cars}} 个车牌 · {{invoiced}} 张发票</text>
+  </view>
+
+  <view class="list">
+    <view class="item" bindtap="goCars">
+      <text class="item__t">我的车牌</text>
+      <text class="item__a">›</text>
+    </view>
+    <view class="item" bindtap="goInvoice">
+      <text class="item__t">电子发票</text>
+      <text class="item__a">›</text>
+    </view>
+    <view class="item">
+      <text class="item__t">默认支付方式</text>
+      <text class="item__v">微信支付</text>
+    </view>
+    <view class="item" bindtap="resetDemo">
+      <text class="item__t">重置演示数据</text>
+      <text class="item__a">›</text>
+    </view>
+  </view>
+
+  <view class="note">泊安停车 · 示例环境</view>
+</view>

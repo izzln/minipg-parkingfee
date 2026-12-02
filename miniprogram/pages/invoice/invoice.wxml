@@ -1,0 +1,46 @@
+<view class="page">
+  <view class="card">
+    <text class="k">可开票金额</text>
+    <text class="amt mono">{{amountText}}</text>
+    <text class="s" wx:if="{{amount > 0}}">{{months}} 个月 · {{records.length}} 张已开</text>
+    <text class="s" wx:else>续费之后才能开票</text>
+  </view>
+
+  <view class="tabs">
+    <view class="tab {{type === 0 ? 'is-on' : ''}}" data-type="0" bindtap="chooseType">个人</view>
+    <view class="tab {{type === 1 ? 'is-on' : ''}}" data-type="1" bindtap="chooseType">单位</view>
+  </view>
+
+  <view class="card profile">
+    <view class="row">
+      <text class="p__name">{{profile.name}}</text>
+      <text class="p__badge">默认</text>
+    </view>
+    <text class="p__sub mono">{{profile.sub}}</text>
+    <view class="divider"></view>
+    <view class="row">
+      <text class="s">接收方式</text>
+      <text class="p__v">{{profile.delivery}}</text>
+    </view>
+  </view>
+
+  <button class="btn btn--ghost" bindtap="editProfile">改抬头 / 改税号</button>
+
+  <text class="section">开票记录</text>
+  <view class="records">
+    <view class="rec" wx:for="{{records}}" wx:key="id">
+      <text class="rec__d mono">{{item.date}}</text>
+      <text class="rec__a mono">{{item.amount}}</text>
+      <text class="rec__s">{{item.status}}</text>
+    </view>
+    <view class="rec rec--empty" wx:if="{{!records.length}}">还没有开过票</view>
+  </view>
+</view>
+
+<view class="foot">
+  <view class="foot__main">
+    <text class="foot__label">可开</text>
+    <text class="foot__price mono">{{amountText}}</text>
+  </view>
+  <button class="btn btn--primary" bindtap="issue" loading="{{issuing}}">开 票</button>
+</view>

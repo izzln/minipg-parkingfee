@@ -1,0 +1,48 @@
+<view class="page">
+  <text class="lead">往后推几个月</text>
+
+  <view class="opts">
+    <view
+      class="opt {{months === item.m ? 'is-on' : ''}}"
+      wx:for="{{opts}}"
+      wx:key="m"
+      data-m="{{item.m}}"
+      bindtap="chooseMonth"
+    >
+      <text class="mono">{{item.m}} 月</text>
+    </view>
+  </view>
+
+  <view class="card ruler-card">
+    <ruler end-label="{{endLabel}}" extra="{{extra}}" today="{{false}}" />
+    <view class="cap" wx:if="{{onlyFour}}">尺子只画得下 4 格，6 月是它的上限</view>
+  </view>
+
+  <text class="section">怎么付</text>
+
+  <view class="pays">
+    <view
+      class="pay {{payIndex === i ? 'is-on' : ''}}"
+      wx:for="{{methods}}"
+      wx:key="name"
+      data-i="{{index}}"
+      bindtap="choosePay"
+    >
+      <view class="radio"><view class="radio__in" wx:if="{{payIndex === index}}"></view></view>
+      <text class="pay__n">{{item.name}}</text>
+      <text class="pay__h">{{item.hint}}</text>
+    </view>
+  </view>
+
+  <view class="tip" wx:if="{{payIndex === 1}}">
+    微信里调不起支付宝，下一步会给你一张要存进相册的码。
+  </view>
+</view>
+
+<view class="foot">
+  <view class="foot__main">
+    <text class="foot__label">合计</text>
+    <text class="foot__price mono">{{amountText}}</text>
+  </view>
+  <button class="btn btn--primary" bindtap="goPay" loading="{{submitting}}">去支付</button>
+</view>

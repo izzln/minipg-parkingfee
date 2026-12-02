@@ -1,0 +1,37 @@
+.amt { display: block; font-size: 60rpx; font-weight: 700; margin-top: 12rpx; }
+
+.tabs { display: flex; gap: 16rpx; margin-top: 36rpx; }
+.tab {
+  flex: 1; text-align: center; padding: 18rpx 0;
+  border: 1rpx solid var(--line); border-radius: 8rpx;
+  font-size: 26rpx; color: var(--muted);
+}
+.tab.is-on {
+  background: var(--panel-hi); color: var(--fg);
+  border-color: rgba(61, 242, 176, 0.4);
+}
+
+.profile { margin-top: 24rpx; }
+.p__name { font-size: 28rpx; }
+.p__badge { font-size: 20rpx; color: var(--accent); }
+.p__sub { display: block; font-size: 22rpx; color: var(--muted); margin-top: 8rpx; }
+.p__v { font-size: 22rpx; }
+
+.btn--ghost { margin-top: 24rpx; }
+
+.section { display: block; margin-top: 44rpx; font-size: 22rpx; color: var(--muted); letter-spacing: 4rpx; }
+
+.records { margin-top: 12rpx; }
+.rec {
+  display: flex; align-items: baseline; gap: 16rpx;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid var(--line);
+}
+.rec__d { font-size: 22rpx; color: var(--muted); width: 156rpx; }
+.rec__a { font-size: 24rpx; width: 144rpx; }
+.rec__s { flex: 1; text-align: right; font-size: 20rpx; color: var(--dim); }
+.rec--empty { font-size: 22rpx; color: var(--dim); justify-content: center; }
+
+.foot__main { flex: 1; }
+.foot__main .foot__label { display: block; }
+.foot__main .foot__price { display: block; }

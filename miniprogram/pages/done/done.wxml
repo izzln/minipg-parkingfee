@@ -1,0 +1,32 @@
+<view class="page">
+  <view class="status">
+    <view class="dot"></view>
+    <text class="status__t">月卡已续上</text>
+  </view>
+
+  <view class="card ruler-card">
+    <ruler end-label="{{endLabel}}" extra="{{extra}}" today="{{false}}" />
+  </view>
+
+  <text class="plate mono">{{plate}}</text>
+  <text class="site">{{site}}</text>
+
+  <view class="rows">
+    <view class="row-item">
+      <text class="k">金额</text>
+      <text class="v mono">{{amountText}}</text>
+    </view>
+    <view class="row-item">
+      <text class="k">订单号</text>
+      <text class="v mono">{{orderNo}}</text>
+    </view>
+    <view class="row-item" bindtap="goInvoice">
+      <text class="k">发票</text>
+      <text class="v v--link">{{hasInvoice ? '已开票' : '可开 · 去申请'}}</text>
+    </view>
+  </view>
+</view>
+
+<view class="foot">
+  <button class="btn btn--primary btn--block" bindtap="finish">完 成</button>
+</view>

@@ -1,0 +1,24 @@
+<view class="page page--nofoot">
+  <view class="car" wx:for="{{cars}}" wx:key="id">
+    <view class="car__top">
+      <text class="car__plate mono">{{item.plate}}</text>
+      <text class="tag {{item.main ? 'tag--on' : ''}}">{{item.main ? '主车' : (item.paidTo ? '月卡有效' : '未开通')}}</text>
+    </view>
+
+    <text class="car__site">{{item.site || '未分配场地'}}</text>
+
+    <text class="car__meta" wx:if="{{item.paidTo}}">绑定于 {{item.boundAt}} · 到期 {{item.paidTo}}</text>
+    <text class="car__meta" wx:elif="{{item.pendingReview}}">待审核，1 个工作日内处理</text>
+
+    <view class="car__acts">
+      <text class="act" wx:if="{{!item.main}}" data-id="{{item.id}}" bindtap="setMain">设为主车</text>
+      <text class="act act--danger" data-id="{{item.id}}" bindtap="remove">解绑</text>
+    </view>
+  </view>
+
+  <button class="btn btn--ghost add" bindtap="addCar">＋ 添加车牌</button>
+
+  <view class="note">
+    一个车牌同一时间只能绑一个车位。{{'\n'}}换车牌要传行驶证，审核 1 个工作日，防止串卡。
+  </view>
+</view>

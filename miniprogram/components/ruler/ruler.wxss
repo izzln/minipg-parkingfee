@@ -1,0 +1,49 @@
+.ruler { width: 100%; }
+
+.ruler__head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+.ruler__k { font-size: 20rpx; color: var(--muted); letter-spacing: 3rpx; }
+.ruler__v { font-size: 22rpx; color: var(--muted); }
+.ruler__v.is-on { color: var(--accent); }
+
+.ruler__bars { display: flex; gap: 10rpx; }
+
+.col { flex: 1; }
+
+.bar {
+  height: 24rpx;
+  border-radius: 2rpx;
+  border: 1rpx dashed var(--dim);
+  background: transparent;
+}
+.bar.is-on {
+  background: var(--accent);
+  border: none;
+  opacity: 0.92;
+}
+
+.col__cap {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-top: 12rpx;
+}
+.col__m { font-size: 20rpx; color: var(--dim); }
+.col__m.is-on { color: var(--accent); }
+.col__s { font-size: 18rpx; color: var(--dim); }
+
+.ruler__base {
+  position: relative;
+  height: 28rpx;
+  margin-top: 4rpx;
+  border-top: 1rpx solid var(--line);
+}
+.today {
+  position: absolute; left: 6%; top: -1rpx;
+}
+.today__tick { width: 2rpx; height: 12rpx; background: var(--amber); }
+.today__t {
+  display: block;
+  font-size: 18rpx; color: var(--amber);
+  letter-spacing: 2rpx; margin-top: 2rpx;
+}
