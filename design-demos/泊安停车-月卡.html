@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>泊安停车 · 月卡</title>
+<style>
+  html,body{margin:0;padding:0;background:#111214;}
+  #root{display:inline-block;}
+  *{-webkit-font-smoothing:antialiased;}
+</style>
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="vendor/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+/**
+ * WechatFrame — 微信小程序的屏幕外壳（手机＋状态栏＋导航栏＋右上角胶囊）
+ *
+ * 画布按小程序设计稿基准：375 宽（= 750rpx，1px = 2rpx），812 高。
+ * 胶囊与导航栏用 iPhone 刘海屏实测值：状态栏 44，胶囊 87×32、距顶 48、距右 7，
+ * 导航栏内容区高 40（真机以 wx.getMenuButtonBoundingClientRect 为准，安卓会差几 px）。
+ * 胶囊是微信放的，开发者不能改内容，只能选深浅两种配色——设计时留出它的位置，别在它旁边放按钮。
+ *
+ * 用法：
+ *   <WechatFrame page="pages/menu/menu" title="点单" tab="点单">
+ *     <YourScreen />
+ *   </WechatFrame>
+ *
+ *   nav="default"  微信默认导航栏：标题居中，背景色 navColor，文字 navText（只能 black / white）
+ *   nav="custom"   自定义导航栏（app.json navigationStyle: custom）：只剩胶囊，顶部 84px 由你自己画
+ *   back           次级页面左上角返回箭头（默认导航栏下）
+ *   home           这一屏是小程序打开的第一页（app.json pages 的第一项）；不标就按 tabBar 顺序排
+ *   展示板上可以把手机缩小摆放（transform: scale），导出交付包时会按 375 原尺寸截
+ *   tabBar={{ list: [{ text, icon? }...], color, selectedColor, backgroundColor }}  原生 tabBar（2–5 个）
+ *   footer={<结算条 />}  固定在底部、不跟内容滚的东西（结算条、报名按钮、购物车）。在 tabBar 上方；没有 tabBar 时贴底并让出 34px 安全区
+ *                  不要把这类东西写成 children 里的 position: fixed / absolute——会跟着内容滚走或盖住内容
+ *   自己画 tabBar 时不传 tabBar，把你的组件放进 children 底部，并给它加 data-mp-tabbar="custom"
+ *
+ * 外壳会在屏幕节点上写 data-mp-* 属性，scripts/mp_handoff.py 靠它们导出给 WorkBuddy／开发者的交付包。
+ * 不要在页面里自己再画状态栏、胶囊或 home indicator。
+ */
+
+const wechatFrameStyles = {
+  wrapper: {
+    display: 'inline-block',
+    padding: 10,
+    background: '#0b0b0c',
+    borderRadius: 54,
+    boxShadow: '0 0 0 1.5px #2a2a2e, 0 24px 60px rgba(0,0,0,0.28)',
+  },
+  screen: { position: 'relative', borderRadius: 44, overflow: 'hidden' },
+  statusBar: {
+    position: 'absolute', top: 0, left: 0, right: 0, height: 44,
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+    padding: '0 26px 0 30px', fontSize: 15, fontWeight: 600,
+    fontFamily: '-apple-system, "SF Pro Text", "PingFang SC", sans-serif',
+    zIndex: 40, pointerEvents: 'none',
+  },
+  nav: {
+    position: 'absolute', top: 44, left: 0, right: 0, height: 40,
+    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 30,
+    fontFamily: '-apple-system, "PingFang SC", sans-serif',
+  },
+  navTitle: { fontSize: 17, fontWeight: 500, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  back: { position: 'absolute', left: 6, top: 0, width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' },
+  capsule: {
+    position: 'absolute', top: 48, right: 7, width: 87, height: 32, boxSizing: 'border-box',
+    borderRadius: 16, display: 'flex', alignItems: 'center', zIndex: 50, pointerEvents: 'none',
+  },
+  capsuleHalf: { flex: 1, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  capsuleSep: { width: 0.5, height: 18 },
+  tabBar: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, height: 49 + 34,
+    paddingBottom: 34, boxSizing: 'border-box', display: 'flex', zIndex: 30,
+    fontFamily: '-apple-system, "PingFang SC", sans-serif',
+  },
+  tabItem: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, fontSize: 10, cursor: 'pointer' },
+  homeIndicator: { position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', width: 134, height: 5, borderRadius: 999, zIndex: 60, pointerEvents: 'none' },
+};
+
+function WechatCapsule({ dark }) {
+  // dark = 深色胶囊（白底页面用）；false = 浅色胶囊（深色页面用）
+  const fg = dark ? '#000' : '#fff';
+  const bg = dark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.15)';
+  const bd = dark ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.25)';
+  return (
+    <div data-mp-capsule="" data-lint-skip="" style={{ ...wechatFrameStyles.capsule, background: bg, border: `0.5px solid ${bd}` }}>
+      <div style={wechatFrameStyles.capsuleHalf}>
+        <svg width="20" height="6" viewBox="0 0 20 6"><circle cx="3" cy="3" r="2" fill={fg} /><circle cx="10" cy="3" r="2.6" fill={fg} /><circle cx="17" cy="3" r="2" fill={fg} /></svg>
+      </div>
+      <div style={{ ...wechatFrameStyles.capsuleSep, background: bd }} />
+      <div style={wechatFrameStyles.capsuleHalf}>
+        <svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke={fg} strokeWidth="1.6" /><circle cx="9" cy="9" r="2.6" fill={fg} /></svg>
+      </div>
+    </div>
+  );
+}
+
+function WechatTabBar({ list, active, onChange, color = '#7A7E83', selectedColor = '#111111', backgroundColor = '#ffffff' }) {
+  return (
+    <div data-mp-tabbar="native" data-lint-skip="" style={{ ...wechatFrameStyles.tabBar, background: backgroundColor, borderTop: '0.5px solid rgba(0,0,0,0.12)' }}>
+      {list.map(it => {
+        const on = it.text === active;
+        return (
+          <div key={it.text} style={{ ...wechatFrameStyles.tabItem, color: on ? selectedColor : color }} onClick={() => onChange && onChange(it.text)}>
+            {it.icon ? (typeof it.icon === 'function' ? it.icon(on) : it.icon) : <div style={{ width: 24, height: 24, borderRadius: 6, background: 'currentColor', opacity: on ? 1 : 0.35 }} />}
+            <span>{it.text}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function wechatIsDark(css) {   // 'rgb(43, 74, 58)' → 是否深色
+  const m = (css || '').match(/\d+(\.\d+)?/g);
+  if (!m) return false;
+  const [r, g, b] = m.map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 140;
+}
+
+function WechatFrame({
+  children,
+  page = 'pages/index/index',
+  title = '',
+  home = false,
+  nav = 'default',
+  navColor = '#ffffff',
+  navText = 'black',
+  back = false,
+  onBack,
+  tab,
+  tabBar,
+  onTabChange,
+  footer,
+  background = '#ffffff',
+  width = 375,
+  height = 812,
+  time = '9:41',
+}) {
+  const statusColor = navText === 'white' ? '#fff' : '#000';
+  const hasNativeTab = tabBar && tabBar.list && tabBar.list.length;
+  const top = 84;
+  const bottom = hasNativeTab ? 83 : 0;
+  const footRef = React.useRef(null);
+  const [footH, setFootH] = React.useState(0);
+  const [footBg, setFootBg] = React.useState(null);
+  React.useLayoutEffect(() => {   // 让出 footer 的高度；底部安全区沿用 footer 自己的底色
+    const el = footRef.current;
+    setFootH(el ? el.offsetHeight : 0);
+    const c = el && el.firstElementChild ? getComputedStyle(el.firstElementChild).backgroundColor : null;
+    setFootBg(c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' ? c : null);
+  });
+  return (
+    <div style={wechatFrameStyles.wrapper}>
+      <div
+        style={{ ...wechatFrameStyles.screen, width, height, background }}
+        data-mp-page={page}
+        data-mp-title={title}
+        data-mp-home={home ? '1' : ''}
+        data-mp-nav={nav}
+        data-mp-nav-color={navColor}
+        data-mp-nav-text={navText}
+        data-mp-tab={tab || ''}
+        data-mp-tabbar-config={hasNativeTab ? JSON.stringify({ list: tabBar.list.map(t => t.text), color: tabBar.color || '#7A7E83', selectedColor: tabBar.selectedColor || '#111111', backgroundColor: tabBar.backgroundColor || '#ffffff' }) : ''}
+      >
+        <div data-mp-chrome="" data-lint-skip="" style={{ ...wechatFrameStyles.statusBar, color: statusColor }}>
+          <span>{time}</span>
+          <svg width="66" height="12" viewBox="0 0 66 12" fill={statusColor}>
+            <rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="6" width="3" height="6" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" />
+            <path d="M30 11.2a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4zM25.6 6.4a6.4 6.4 0 018.8 0l-1.1 1.1a4.8 4.8 0 00-6.6 0zM23 3.8a10 10 0 0114 0l-1.1 1.1a8.4 8.4 0 00-11.8 0z" />
+            <rect x="41" y="0.75" width="22" height="10.5" rx="3" fill="none" stroke={statusColor} strokeOpacity="0.45" strokeWidth="1" /><rect x="43" y="2.75" width="16" height="6.5" rx="1.5" /><rect x="64" y="4" width="1.5" height="4" rx="0.75" fillOpacity="0.45" />
+          </svg>
+        </div>
+
+        {nav === 'default' && (
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top, background: navColor, zIndex: 25 }} />
+        )}
+        {nav === 'default' && (
+          <div style={{ ...wechatFrameStyles.nav, color: statusColor }}>
+            {back && (
+              <div style={wechatFrameStyles.back} onClick={onBack}>
+                <svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke={statusColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </div>
+            )}
+            <div style={wechatFrameStyles.navTitle}>{title}</div>
+          </div>
+        )}
+
+        <WechatCapsule dark={navText !== 'white'} />
+
+        <div data-mp-scroll="" style={{ position: 'absolute', top: nav === 'default' ? top : 0, left: 0, right: 0, bottom: bottom + footH, overflow: 'auto' }}>
+          {children}
+        </div>
+
+        {footer && (
+          <div ref={footRef} data-mp-footer="" style={{ position: 'absolute', left: 0, right: 0, bottom, zIndex: 40, paddingBottom: hasNativeTab ? 0 : 34, background: footBg || background }}>
+            {footer}
+          </div>
+        )}
+
+        {hasNativeTab && <WechatTabBar {...tabBar} active={tab} onChange={onTabChange} />}
+        <div style={{ ...wechatFrameStyles.homeIndicator, background: (!hasNativeTab && (footBg ? wechatIsDark(footBg) : navText === 'white')) ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.85)' }} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * WechatShareCard — 聊天里收到的小程序卡片（转发 onShareAppMessage 的样子）
+ * 小程序最常被看见的地方不是首页，是群聊里这张卡。图按 5:4 画（imageUrl 显示比例），标题一到两行。
+ *   <WechatShareCard appName="小满咖啡" title="今天的燕麦拿铁第二杯半价" icon={<img…/>}>{5:4 的画面}</WechatShareCard>
+ * children 是 5:4 那张图本身（宽 220，高 176），会被标上 data-mp-share，交付包会单独导出它。
+ */
+function WechatShareCard({ appName, title, icon, children, width = 236 }) {
+  const imgW = width - 16;
+  return (
+    <div style={{ width, background: '#fff', borderRadius: 6, padding: '10px 8px 0', boxSizing: 'border-box', fontFamily: '-apple-system, "PingFang SC", sans-serif', boxShadow: '0 1px 2px rgba(0,0,0,0.08)' }}>
+      <div data-lint-skip="" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#888', marginBottom: 6 }}>
+        <div style={{ width: 16, height: 16, borderRadius: 999, overflow: 'hidden', background: '#eee', flexShrink: 0 }}>{icon}</div>
+        <span>{appName}</span>
+      </div>
+      <div style={{ fontSize: 14, color: '#111', lineHeight: 1.4, marginBottom: 8, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{title}</div>
+      <div data-mp-share="" style={{ width: imgW, height: imgW * 4 / 5, overflow: 'hidden', background: '#f2f2f2', position: 'relative' }}>{children}</div>
+      <div data-lint-skip="" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#999', borderTop: '0.5px solid #eee', marginTop: 8, padding: '6px 0' }}>
+        <svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="none" stroke="#7d7df0" strokeWidth="1.4" /><circle cx="6" cy="6" r="1.8" fill="#7d7df0" /></svg>
+        <span>小程序</span>
+      </div>
+    </div>
+  );
+}
+
+if (typeof window !== 'undefined') {
+  Object.assign(window, { WechatFrame, WechatCapsule, WechatTabBar, WechatShareCard });
+}
+
+/**
+ * Showboard — App／小程序原型的展示板：三种有构图的摆法，代替「一排等大的手机」。
+ *
+ *   <Showboard layout="hero" theme={{ bg: '#16241E', fg: '#EDE7DA', muted: '#9FB3A8', accent: '#F06A2B', font: '"Noto Serif SC", serif' }}
+ *     title="洗个澡吧" kicker="方向一 · 时刻表" lede="一两句：这个方向的 form 从哪来、为哪个入口设计。"
+ *     screens={[
+ *       { label: '今天', note: '门口扫码进来，第一眼看到几点有空', main: true, node: <WechatFrame …/> },
+ *       { label: '洗什么', note: '…', node: <WechatFrame …/> },
+ *       …
+ *     ]}
+ *     closeup={{ label: '时刻表放大', note: '一只狗占住一个台子 70 分钟', node: <TimeGrid />, scale: 2 }}
+ *     aside={<WechatShareCard …/>}            // 转发卡片、色板说明、参照来源……放在一个角落
+ *   />
+ *
+ * layout：
+ *   hero     主次：main 那台放大居中偏左，其余缩小错落在右侧两列（几乎都适用，首选）
+ *   flow     流程：按 screens 的顺序斜着往下走，屏与屏之间画连线，线上写 screens[i].via（「点了『去选服务』」）
+ *   closeup  特写：main 那台在左，closeup 放大占中间，其余两三台叠在右侧
+ * 三个方向各用一种，展示板就不会长得一样。不合适时照 references/app-prototype.md「展示板」自己摆，这只是起点。
+ *
+ * screens[].node 放整台手机（WechatFrame／IosFrame），每台仍然能点；缩放只是摆放，交付包（mp_handoff.py）按原尺寸截。
+ * 宽度固定 1440，高度按内容算。
+ */
+
+function ShowboardLabel({ s, theme, width }) {
+  return (
+    <div style={{ width, marginBottom: 10 }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: theme.fg, lineHeight: 1.3 }}>{s.label}</div>
+      {s.note && <div style={{ fontSize: 13, color: theme.muted, lineHeight: 1.5, marginTop: 2 }}>{s.note}</div>}
+    </div>
+  );
+}
+
+function ShowboardPhone({ s, theme, x, y, scale, phoneW, phoneH }) {
+  // 机身原尺寸约 395×832（外壳 375×812 加 10px 边）；缩放后占 phoneW*scale
+  return (
+    <div style={{ position: 'absolute', left: x, top: y, width: phoneW * scale }}>
+      <ShowboardLabel s={s} theme={theme} width={phoneW * scale} />
+      <div style={{ width: phoneW * scale, height: phoneH * scale }}>
+        <div style={{ transform: `scale(${scale})`, transformOrigin: '0 0', width: phoneW }}>{s.node}</div>
+      </div>
+    </div>
+  );
+}
+
+function Showboard({ layout = 'hero', theme = {}, title, kicker, lede, screens = [], closeup, aside, phoneW = 395, phoneH = 832, footnote }) {
+  const t = { bg: '#F2F1EC', fg: '#1B1B1B', muted: '#6B6B66', accent: '#C2410C', font: 'inherit', ...theme };
+  const W = 1440, M = 56;
+  const mainIdx = Math.max(0, screens.findIndex((s) => s.main));
+  const main = screens[mainIdx], rest = screens.filter((_, i) => i !== mainIdx);
+  const LABEL = 56;   // 标签占的高度
+  const placed = [];
+  let lines = [], close = null, asidePos = null, height = 0;
+
+  if (layout === 'hero') {
+    const big = 0.95, small = 0.76;   // 主屏比其余大 1.25 倍；单台不窄于 300
+    const my = 250;
+    placed.push({ s: main, x: M, y: my, scale: big });
+    const colX = [M + phoneW * big + 56, M + phoneW * big + 56 + phoneW * small + 36];
+    rest.forEach((s, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      placed.push({ s, x: colX[col], y: my - 40 + (col ? 140 : 0) + row * (phoneH * small + LABEL + 36), scale: small });
+    });
+    asidePos = { x: colX[1] + phoneW * small + 56, y: my + 40, w: W - M - (colX[1] + phoneW * small + 56) };
+  } else if (layout === 'flow') {
+    const sc = 0.8, step = phoneW * sc + 70;
+    const perRow = Math.max(1, Math.floor((W - 2 * M + 70) / step));
+    screens.forEach((s, i) => {
+      const row = Math.floor(i / perRow), col = i % perRow;
+      const x = M + col * step, y = 250 + row * (phoneH * sc + LABEL + 90) + col * 46;
+      placed.push({ s, x, y, scale: sc });
+      if (i > 0 && col > 0) {
+        const p = placed[i - 1];
+        lines.push({ x1: p.x + phoneW * sc - 6, y1: p.y + LABEL + phoneH * sc * 0.55, x2: x + 6, y2: y + LABEL + phoneH * sc * 0.45, via: s.via });
+      }
+    });
+    asidePos = { x: W - M - 300, y: 40, w: 300 };
+  } else {   // closeup
+    const sc = 1.0;
+    placed.push({ s: main, x: M, y: 240, scale: sc });
+    const cx = M + phoneW * sc + 60, cw = 520;
+    close = { x: cx, y: 240, w: cw };
+    rest.slice(0, 3).forEach((s, i) => placed.push({ s, x: cx + cw + 56, y: 150 + i * (phoneH * 0.62 + LABEL + 24), scale: 0.62 }));
+    rest.slice(3).forEach((s, i) => placed.push({ s, x: cx + i * (phoneW * 0.62 + 30), y: 240 + LABEL + 560 + 40, scale: 0.62 }));
+    asidePos = { x: cx, y: 40, w: cw };
+  }
+  placed.forEach((p) => { height = Math.max(height, p.y + LABEL + phoneH * p.scale + M); });
+  if (close) height = Math.max(height, close.y + 600);
+
+  return (
+    <div data-showboard={layout} style={{ position: 'relative', width: W, height, background: t.bg, color: t.fg, fontFamily: t.font, overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', left: M, top: 56, width: layout === 'closeup' ? 340 : 760 }}>
+        {kicker && <div style={{ fontSize: 14, color: t.accent, fontWeight: 700, marginBottom: 10 }}>{kicker}</div>}
+        <div style={{ fontSize: layout === 'flow' ? 64 : 56, fontWeight: 800, lineHeight: 1.05 }}>{title}</div>
+        {lede && <div style={{ fontSize: 16, lineHeight: 1.65, color: t.fg, opacity: 0.86, marginTop: 18 }}>{lede}</div>}
+      </div>
+      {lines.length > 0 && (
+        <svg width={W} height={height} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          {lines.map((l, i) => (
+            <g key={i}>
+              <path d={`M${l.x1},${l.y1} C${(l.x1 + l.x2) / 2},${l.y1} ${(l.x1 + l.x2) / 2},${l.y2} ${l.x2},${l.y2}`} fill="none" stroke={t.accent} strokeWidth="2" strokeDasharray="5 5" />
+              <circle cx={l.x2} cy={l.y2} r="4" fill={t.accent} />
+              {l.via && <text x={(l.x1 + l.x2) / 2} y={(l.y1 + l.y2) / 2 - 10} textAnchor="middle" fontSize="13" fill={t.muted}>{l.via}</text>}
+            </g>
+          ))}
+        </svg>
+      )}
+      {placed.map((p, i) => <ShowboardPhone key={i} {...p} theme={t} phoneW={phoneW} phoneH={phoneH} />)}
+      {close && closeup && (
+        <div style={{ position: 'absolute', left: close.x, top: close.y, width: close.w }}>
+          <ShowboardLabel s={closeup} theme={t} width={close.w} />
+          <div style={{ width: close.w, height: 560, overflow: 'hidden', borderRadius: 18, background: t.fg === '#1B1B1B' ? '#fff' : 'rgba(255,255,255,0.06)', padding: 24 }}>
+            <div style={{ zoom: closeup.scale || 2, width: (close.w - 48) / (closeup.scale || 2) }}>{closeup.node}</div>
+          </div>
+        </div>
+      )}
+      {aside && asidePos && <div style={{ position: 'absolute', left: asidePos.x, top: asidePos.y, width: asidePos.w }}>{aside}</div>}
+      {footnote && <div style={{ position: 'absolute', left: M, bottom: 28, fontSize: 12, color: t.muted }}>{footnote}</div>}
+    </div>
+  );
+}
+
+Object.assign(window, { Showboard });
+
+/* 方向二 · 时间刻度 —— 定稿版
+   客户真正关心的是日历上的某一天，不是"月卡"这个东西。
+   所以整页是一把尺子：实心段是买过的月份，虚线是还没买的，今天有一枚琥珀色记号。
+   续费 = 把实心段往后推；成功页不是一句"支付成功"，是同一把尺子变长了。
+   深底 + 单一荧光绿，像道闸控制箱上的指示灯——但只借用它的秩序，不画控制箱。 */
+
+const B = {
+  bg: '#0B0F12',
+  panel: '#141A1F',
+  panelHi: '#19222A',
+  fg: '#E9EFEC',
+  muted: '#7C8F88',
+  dim: '#46564F',
+  accent: '#3DF2B0',
+  amber: '#FFB454',
+  line: 'rgba(233,239,236,0.10)',
+  mono: '"SF Mono", ui-monospace, Menlo, monospace',
+  sans: '-apple-system, "PingFang SC", "Helvetica Neue", sans-serif',
+  tab: { fontVariantNumeric: 'tabular-nums' },
+};
+
+const PARK = { plate: '沪A·7K2D9', site: '张江科学城 · 3号地库 B2', price: 450, paidTo: '2026.12.31', days: 28 };
+
+function QRCode({ size = 150, seed = 23 }) {
+  const N = 25, cell = size / N;
+  let s = seed;
+  const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  const inFinder = (x, y) => (x < 7 && y < 7) || (x > N - 8 && y < 7) || (x < 7 && y > N - 8);
+  const dots = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (inFinder(x, y)) continue;
+    if (rnd() > 0.5) dots.push([x, y]);
+  }
+  const finder = (x, y) => (
+    <g key={'f' + x + y}>
+      <rect x={x * cell} y={y * cell} width={cell * 7} height={cell * 7} fill="none" stroke="#0B0F12" strokeWidth={cell} />
+      <rect x={(x + 2) * cell} y={(y + 2) * cell} width={cell * 3} height={cell * 3} fill="#0B0F12" />
+    </g>
+  );
+  return (
+    <svg width={size} height={size} viewBox={'0 0 ' + size + ' ' + size} style={{ display: 'block' }}>
+      <rect width={size} height={size} fill="#fff" />
+      {finder(0, 0)}{finder(N - 7, 0)}{finder(0, N - 7)}
+      {dots.map(([x, y]) => (
+        <rect key={x + '-' + y} x={x * cell + cell * 0.12} y={y * cell + cell * 0.12} width={cell * 0.76} height={cell * 0.76} fill="#0B0F12" />
+      ))}
+    </svg>
+  );
+}
+
+/* 尺子：四格，extra = 这次往后推了几个月的月数（0–3 可见） */
+function Ruler({ extra = 0, endLabel, today = true }) {
+  const cols = [
+    { label: '12月', on: true, sub: '已缴' },
+    { label: '1月', on: extra >= 1, sub: extra >= 1 ? '续' : '待缴' },
+    { label: '2月', on: extra >= 2, sub: extra >= 2 ? '续' : '待缴' },
+    { label: '3月', on: extra >= 3, sub: extra >= 3 ? '续' : '待缴' },
+  ];
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
+        <span style={{ fontSize: 10, color: B.muted, letterSpacing: 1.5 }}>有效期</span>
+        <span style={{ ...B.tab, fontFamily: B.mono, fontSize: 11, color: endLabel ? B.accent : B.muted, letterSpacing: 0.5 }}>
+          {endLabel || '2026.12.31'}
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', gap: 5 }}>
+        {cols.map((c) => (
+          <div key={c.label} style={{ flex: 1 }}>
+            <div style={{ height: 12, background: c.on ? B.accent : 'transparent', border: c.on ? 'none' : '1px dashed ' + B.dim, borderRadius: 1, opacity: c.on ? 0.92 : 1 }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
+              <span style={{ ...B.tab, fontSize: 10, color: c.on ? B.accent : B.dim, fontFamily: B.mono }}>{c.label}</span>
+              <span style={{ fontSize: 9, color: c.on ? B.muted : B.dim }}>{c.sub}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ position: 'relative', height: 14, marginTop: 2 }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 1, background: B.line }} />
+        {today && (
+          <div style={{ position: 'absolute', left: '6%', top: -1 }}>
+            <div style={{ width: 1, height: 5, background: B.amber }} />
+            <div style={{ fontSize: 9, color: B.amber, letterSpacing: 1, marginTop: 1, transform: 'translateX(-2px)' }}>今天</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Card({ children, style }) {
+  return (
+    <div style={{ background: B.panel, border: '1px solid ' + B.line, borderRadius: 6, padding: '16px 16px 14px', ...style }}>
+      {children}
+    </div>
+  );
+}
+
+function Ghost({ children, onClick }) {
+  return (
+    <button onClick={onClick} style={{
+      width: '100%', height: 46, marginTop: 12, background: 'transparent',
+      border: '1px solid ' + B.accent, color: B.accent, fontFamily: B.sans,
+      fontSize: 14, fontWeight: 700, letterSpacing: 1.5, borderRadius: 23, cursor: 'pointer',
+    }}>{children}</button>
+  );
+}
+
+const CTA = {
+  border: 'none', background: B.accent, color: '#062018', fontFamily: B.sans,
+  fontSize: 16, fontWeight: 700, letterSpacing: 1.5, height: 50, padding: '0 30px',
+  borderRadius: 25, cursor: 'pointer',
+};
+
+function Foot({ label, price, cta }) {
+  return (
+    <div style={{ background: B.panel, borderTop: '1px solid ' + B.line, padding: '12px 20px 8px', display: 'flex', alignItems: 'center', gap: 14 }}>
+      <div>
+        <div style={{ fontSize: 9, color: B.muted, letterSpacing: 2 }}>{label}</div>
+        <div style={{ ...B.tab, fontFamily: B.mono, fontSize: 20, fontWeight: 700, color: B.fg, marginTop: 2 }}>{price}</div>
+      </div>
+      <button style={{ ...CTA, flex: 1 }}>{cta}</button>
+    </div>
+  );
+}
+
+function Dot({ on = true }) {
+  return <span style={{ width: 6, height: 6, borderRadius: 3, background: on ? B.accent : B.dim, display: 'inline-block', boxShadow: on ? '0 0 8px ' + B.accent : 'none' }} />;
+}
+
+/* ── 1 月卡 ─────────────────────────────────────── */
+function S1() {
+  return (
+    <div style={{ minHeight: '100%', background: B.bg, padding: '18px 20px 20px', boxSizing: 'border-box', fontFamily: B.sans, color: B.fg }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ fontSize: 11, letterSpacing: 1, color: B.muted }}>{PARK.site}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <Dot />
+          <span style={{ fontSize: 10, color: B.accent, letterSpacing: 1 }}>有效</span>
+        </div>
+      </div>
+
+      <div style={{ ...B.tab, fontFamily: B.mono, fontSize: 26, fontWeight: 700, letterSpacing: 1, marginTop: 14 }}>{PARK.plate}</div>
+
+      <div style={{ marginTop: 26, display: 'flex', alignItems: 'flex-end', gap: 10 }}>
+        <div style={{ ...B.tab, fontFamily: B.mono, fontSize: 64, fontWeight: 700, lineHeight: 0.86, color: B.amber, letterSpacing: -2 }}>{PARK.days}</div>
+        <div style={{ paddingBottom: 6 }}>
+          <div style={{ fontSize: 13, letterSpacing: 1 }}>天后到期</div>
+          <div style={{ fontSize: 12, color: B.muted, marginTop: 2 }}>车位保留到 {PARK.paidTo}</div>
+        </div>
+      </div>
+
+      <Card style={{ marginTop: 24 }}>
+        <Ruler />
+      </Card>
+
+      <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', fontSize: 12, color: B.muted }}>
+        <span>月租 <span style={{ ...B.tab, fontFamily: B.mono, color: B.fg }}>¥450</span></span>
+        <span>按月顺延 · 含税</span>
+      </div>
+
+      <div style={{ marginTop: 22, fontSize: 11, lineHeight: 1.9, color: B.dim }}>
+        到期后这个车位不再为你保留，会被放回车位池。<br />
+        续费即时生效，不用去物业登记。
+      </div>
+    </div>
+  );
+}
+
+/* ── 2 续费 ─────────────────────────────────────── */
+const OPTS = [
+  { m: 1, to: '2027.01.31', amt: 450, extra: 1 },
+  { m: 3, to: '2027.03.31', amt: 1350, extra: 3 },
+  { m: 6, to: '2027.06.30', amt: 2700, extra: 3 },
+];
+
+function S2() {
+  const [n, setN] = React.useState(3);
+  const o = OPTS[OPTS.findIndex((x) => x.m === n)];
+  const [pay, setPay] = React.useState(0);
+  return (
+    <div style={{ minHeight: '100%', background: B.bg, padding: '16px 20px 20px', boxSizing: 'border-box', fontFamily: B.sans, color: B.fg }}>
+      <div style={{ fontSize: 12, color: B.muted, letterSpacing: 1 }}>往后推几个月</div>
+
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        {OPTS.map((x) => {
+          const on = n === x.m;
+          return (
+            <div key={x.m} onClick={() => setN(x.m)} style={{
+              flex: 1, textAlign: 'center', padding: '12px 0', cursor: 'pointer',
+              background: on ? B.accent : 'transparent',
+              color: on ? '#062018' : B.muted,
+              border: '1px solid ' + (on ? B.accent : B.line),
+              borderRadius: 3, ...B.tab, fontFamily: B.mono, fontSize: 17, fontWeight: 700,
+            }}>{x.m} 月</div>
+          );
+        })}
+      </div>
+
+      <Card style={{ marginTop: 20 }}>
+        <Ruler extra={o.extra} endLabel={'至 ' + o.to} />
+        {n === 6 && <div style={{ fontSize: 10, color: B.dim, marginTop: 8, letterSpacing: 0.5 }}>尺子只画得下 4 格，6 月是它的上限</div>}
+      </Card>
+
+      <div style={{ marginTop: 22, fontSize: 11, color: B.muted, letterSpacing: 2 }}>怎么付</div>
+      <div style={{ marginTop: 8, background: B.panel, border: '1px solid ' + B.line, borderRadius: 6 }}>
+        {[
+          ['微信支付', '直接付'],
+          ['支付宝', '存码 → 支付宝扫相册'],
+        ].map(([name, hint], i) => {
+          const on = pay === i;
+          return (
+            <div key={name} onClick={() => setPay(i)} style={{ display: 'flex', alignItems: 'center', padding: '14px 16px', borderTop: i ? '1px solid ' + B.line : 'none', cursor: 'pointer' }}>
+              <div style={{ width: 16, height: 16, borderRadius: 8, border: '1.5px solid ' + (on ? B.accent : B.dim), display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: 12, flexShrink: 0 }}>
+                {on && <div style={{ width: 8, height: 8, borderRadius: 8, background: B.accent }} />}
+              </div>
+              <div style={{ flex: 1, fontSize: 14, color: on ? B.fg : B.muted }}>{name}</div>
+              <div style={{ fontSize: 10, color: B.dim }}>{hint}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ── 3 支付宝引导 ───────────────────────────────── */
+function S3() {
+  return (
+    <div style={{ minHeight: '100%', background: B.bg, padding: '16px 20px 20px', boxSizing: 'border-box', fontFamily: B.sans, color: B.fg }}>
+      <div style={{ fontSize: 13, lineHeight: 1.7 }}>
+        微信里唤不起支付宝。
+        <span style={{ color: B.muted }}>把这个码存下来，用支付宝扫相册。</span>
+      </div>
+
+      <div style={{ marginTop: 16, background: '#fff', padding: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', borderRadius: 4 }}>
+        <QRCode />
+        <div style={{ fontSize: 10, color: '#5B6B66', letterSpacing: 1, marginTop: 8 }}>3 号地库 · 3 个月</div>
+        <div style={{ fontFamily: B.mono, fontSize: 16, fontWeight: 700, color: '#0B0F12', marginTop: 1 }}>¥1350.00</div>
+      </div>
+
+      <Ghost>保存二维码到相册</Ghost>
+
+      <div style={{ marginTop: 22, display: 'flex', gap: 12 }}>
+        {[
+          ['1', '长按上面那张码', '选「保存图片」'],
+          ['2', '打开支付宝', '点「扫一扫」'],
+          ['3', '点右上角相册', '选中这张图'],
+        ].map(([n, t, s]) => (
+          <div key={n} style={{ flex: 1, borderTop: '1px solid ' + B.line, paddingTop: 8 }}>
+            <div style={{ fontFamily: B.mono, fontSize: 10, color: B.accent, letterSpacing: 1 }}>0{n}</div>
+            <div style={{ fontSize: 11, color: B.fg, lineHeight: 1.6, marginTop: 3 }}>{t}</div>
+            <div style={{ fontSize: 10, color: B.muted, lineHeight: 1.6 }}>{s}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ marginTop: 20, fontSize: 10, color: B.dim, letterSpacing: 0.5, lineHeight: 1.8 }}>
+        这张码 30 分钟内有效，过期回来点一下就能换新码。<br />
+        付完切回微信，这一页会自己变成新的日期。
+      </div>
+    </div>
+  );
+}
+
+/* ── 4 成功 ─────────────────────────────────────── */
+function S4() {
+  return (
+    <div style={{ minHeight: '100%', background: B.bg, padding: '20px 20px 20px', boxSizing: 'border-box', fontFamily: B.sans, color: B.fg }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+        <Dot />
+        <span style={{ fontSize: 13, letterSpacing: 1, color: B.accent }}>月卡已续上</span>
+      </div>
+
+      <Card style={{ marginTop: 16 }}>
+        <Ruler extra={3} endLabel="至 2027.03.31" today={false} />
+      </Card>
+
+      <div style={{ ...B.tab, fontFamily: B.mono, fontSize: 22, fontWeight: 700, marginTop: 20, letterSpacing: 1 }}>{PARK.plate}</div>
+      <div style={{ fontSize: 11, color: B.muted, marginTop: 4 }}>{PARK.site}</div>
+
+      <div style={{ marginTop: 18, borderTop: '1px solid ' + B.line }}>
+        {[
+          ['金额', '¥1350.00'],
+          ['订单号', 'PO20261203001'],
+          ['发票', '可开 · 去「我的」'],
+        ].map(([k, v]) => (
+          <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid ' + B.line }}>
+            <span style={{ fontSize: 12, color: B.muted, letterSpacing: 1 }}>{k}</span>
+            <span style={{ fontSize: 12, color: B.fg, fontFamily: k === '发票' ? B.sans : B.mono, ...B.tab }}>{v}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── 5 我的车牌 ─────────────────────────────────── */
+function S5() {
+  return (
+    <div style={{ minHeight: '100%', background: B.bg, padding: '16px 20px 20px', boxSizing: 'border-box', fontFamily: B.sans, color: B.fg }}>
+      {[
+        { plate: PARK.plate, site: PARK.site, tag: '主车', on: true },
+        { plate: '沪B·22F19', site: '张江科学城 · 2号地库 B1', tag: '未开通', on: false },
+      ].map((c, i) => (
+        <div key={c.plate} style={{ background: B.panel, border: '1px solid ' + (c.on ? B.line : B.line), borderRadius: 6, padding: 16, marginBottom: 10, opacity: c.on ? 1 : 0.72 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div style={{ ...B.tab, fontFamily: B.mono, fontSize: 20, fontWeight: 700, letterSpacing: 1 }}>{c.plate}</div>
+            <div style={{ fontSize: 10, color: c.on ? B.accent : B.dim, border: '1px solid ' + (c.on ? 'rgba(61,242,176,0.35)' : B.line), borderRadius: 10, padding: '2px 7px', letterSpacing: 1 }}>{c.tag}</div>
+          </div>
+          <div style={{ fontSize: 11, color: B.muted, marginTop: 6 }}>{c.site}</div>
+          {c.on && <div style={{ fontSize: 10, color: B.dim, marginTop: 10 }}>绑定于 2026.03.14 · 到期 2026.12.31</div>}
+        </div>
+      ))}
+
+      <Ghost>＋ 添加车牌（拍照识别）</Ghost>
+
+      <div style={{ marginTop: 20, fontSize: 10, lineHeight: 1.9, color: B.dim }}>
+        一个车牌同一时间只能绑一个车位。<br />
+        换车牌要提交行驶证，审核 1 个工作日，防止串卡。
+      </div>
+    </div>
+  );
+}
+
+/* ── 6 开票 ─────────────────────────────────────── */
+function S6() {
+  const [type, setType] = React.useState(0);
+  return (
+    <div style={{ minHeight: '100%', background: B.bg, padding: '16px 20px 20px', boxSizing: 'border-box', fontFamily: B.sans, color: B.fg }}>
+      <Card>
+        <div style={{ fontSize: 10, color: B.muted, letterSpacing: 1.5 }}>可开票金额</div>
+        <div style={{ ...B.tab, fontFamily: B.mono, fontSize: 30, fontWeight: 700, color: B.fg, marginTop: 6 }}>¥1350.00</div>
+        <div style={{ fontSize: 10, color: B.dim, marginTop: 4 }}>2027.01 – 2027.03 · 3 笔订单</div>
+      </Card>
+
+      <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
+        {['个人', '单位'].map((t, i) => (
+          <div key={t} onClick={() => setType(i)} style={{
+            flex: 1, textAlign: 'center', padding: '9px 0', cursor: 'pointer', fontSize: 13,
+            background: type === i ? B.panelHi : 'transparent',
+            color: type === i ? B.fg : B.muted,
+            border: '1px solid ' + (type === i ? 'rgba(61,242,176,0.4)' : B.line), borderRadius: 4,
+          }}>{t}</div>
+        ))}
+      </div>
+
+      <div style={{ marginTop: 12, background: B.panel, border: '1px solid ' + B.line, borderRadius: 6, padding: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ fontSize: 13 }}>上海岸线科技有限公司</div>
+          <div style={{ fontSize: 10, color: B.accent }}>默认</div>
+        </div>
+        <div style={{ fontFamily: B.mono, fontSize: 11, color: B.muted, marginTop: 4 }}>91310115MA1K2X7D9Q</div>
+        <div style={{ height: 1, background: B.line, margin: '12px 0' }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: 11, color: B.muted }}>接收方式</span>
+          <span style={{ fontSize: 11, color: B.fg }}>微信卡包</span>
+        </div>
+      </div>
+
+      <Ghost>换抬头 / 改税号</Ghost>
+
+      <div style={{ marginTop: 22, fontSize: 11, color: B.muted, letterSpacing: 2 }}>开票记录</div>
+      <div style={{ marginTop: 4 }}>
+        {[
+          ['2026.11.02', '¥450.00', '已开 · 微信卡包'],
+          ['2026.10.03', '¥450.00', '已开 · 微信卡包'],
+          ['2026.09.01', '¥450.00', '已开 · 邮箱'],
+        ].map(([d, a, s]) => (
+          <div key={d} style={{ display: 'flex', alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid ' + B.line }}>
+            <span style={{ ...B.tab, fontFamily: B.mono, fontSize: 11, color: B.muted, width: 78 }}>{d}</span>
+            <span style={{ ...B.tab, fontFamily: B.mono, fontSize: 12, color: B.fg, width: 72 }}>{a}</span>
+            <span style={{ fontSize: 10, color: B.dim, flex: 1, textAlign: 'right' }}>{s}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Notice() {
+  return (
+    <div style={{ fontFamily: B.sans, width: 248 }}>
+      <div style={{ fontSize: 10, color: B.muted, marginBottom: 8, letterSpacing: 1.5 }}>客户收到的第一条消息</div>
+      <div style={{ background: '#fff', borderRadius: 8, padding: '12px 14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#9A9A9A' }}>
+          <span style={{ width: 14, height: 14, borderRadius: 3, background: '#0B0F12', display: 'inline-block' }} />
+          <span>服务通知</span><span>·</span><span>刚刚</span>
+        </div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: '#111', marginTop: 7 }}>泊安停车</div>
+        <div style={{ fontSize: 13, color: '#4A4A4A', lineHeight: 1.55, marginTop: 4 }}>
+          沪A·7K2D9 的车位 <span style={{ fontFamily: B.mono, color: '#B33A2B' }}>12 月 31 日</span> 到期，续费后继续保留。
+        </div>
+        <div style={{ height: 1, background: '#EFEFEF', margin: '10px 0 8px' }} />
+        <div style={{ fontSize: 12, color: '#576B95' }}>查看详情</div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <Showboard
+      layout="flow"
+      theme={{ bg: '#05080A', fg: '#E9EFEC', muted: '#76908A', accent: '#3DF2B0', font: B.sans }}
+      title="时间刻度"
+      kicker="方向二 · 定稿"
+      lede="客户在意的是日历上的某一天，不是「月卡」这个物件。整页是一把尺子：实心段是买过的月份，虚线是还没买的。续费就是把实心段往后推，成功页不是「支付成功」，是同一把尺子变长了。"
+      screens={[
+        { label: '还剩 28 天', note: '先给数字，再给尺子，按钮在下面', main: true,
+          node: (
+            <WechatFrame page="pages/card/card" home title="月卡" navColor={B.bg} navText="white" background={B.bg}
+              footer={<Foot label="续费 1 个月起" price="¥450" cta="续 费" />}>
+              <S1 />
+            </WechatFrame>
+          ) },
+        { label: '推几个月', note: '选完尺子先动，价格后动', via: '点「续费」',
+          node: (
+            <WechatFrame page="pages/renew/renew" title="续费" back navColor={B.bg} navText="white" background={B.bg}
+              footer={<Foot label="合计" price="¥1350" cta="去支付" />}>
+              <S2 />
+            </WechatFrame>
+          ) },
+        { label: '支付宝付', note: '尺子退场，只剩一张要存下来的码', via: '选支付宝',
+          node: (
+            <WechatFrame page="pages/alipay/alipay" title="支付宝付款" back navColor={B.bg} navText="white" background={B.bg}>
+              <S3 />
+            </WechatFrame>
+          ) },
+        { label: '尺子变长了', note: '同一把尺子、同一屏位置，只是实心段更长', via: '付款完成',
+          node: (
+            <WechatFrame page="pages/done/done" title="已续费" navColor={B.bg} navText="white" background={B.bg}
+              footer={<Foot label="订单" price="PO…001" cta="完 成" />}>
+              <S4 />
+            </WechatFrame>
+          ) },
+        { label: '我的车牌', note: '多车、主车、换车牌要审核', via: '底部「我的」',
+          node: (
+            <WechatFrame page="pages/cars/cars" title="我的车牌" back navColor={B.bg} navText="white" background={B.bg}>
+              <S5 />
+            </WechatFrame>
+          ) },
+        { label: '开票', note: '抬头记住一次，以后一键开', via: '底部「我的」',
+          node: (
+            <WechatFrame page="pages/invoice/invoice" title="电子发票" back navColor={B.bg} navText="white" background={B.bg}
+              footer={<Foot label="可开" price="¥1350.00" cta="开 票" />}>
+              <S6 />
+            </WechatFrame>
+          ) },
+      ]}
+      aside={<Notice />}
+      footnote="示例数据：泊安停车 / 沪A·7K2D9 / 张江科学城 · 3号地库 B2"
+    />
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+
+</script>
+</body>
+</html>
