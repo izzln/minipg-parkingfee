@@ -68,24 +68,6 @@ cd design-demos && python3 build.py
 - [ ] 后端：订单、月卡周期、支付适配层、发票
 - [ ] 公众号关注与模板消息
 
-## 推送到 GitHub
-
-仓库已初始化（分支 `main`，有两个提交），**还没有远程**。三种方式任选：
-
-```bash
-# 1. 你已经装好 gh 并登录
-gh repo create <仓库名> --private --source=. --push
-
-# 2. 已经在 GitHub 建了空仓库，用脚本接上
-./scripts/push.sh git@github.com:<账号>/<仓库名>.git
-
-# 3. 手动
-git remote add origin <url> && git push -u origin main
-```
-
-认证方式：SSH key、`gh auth login`、或 HTTPS + Personal Access Token。
-这台机器目前三样都没有，所以第一次推送需要先配一次凭据。
-
 ## 说明
 
 原型里的人名、车牌、公司、订单号、二维码全部是示例数据；二维码是按固定种子画的占位图形，
